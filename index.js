@@ -1,7 +1,6 @@
-import { renderTasks } from './modules/renderTasks.js'
-import { tasks } from './modules/tasks.js'
+import { fetchAndRenderTasks } from './modules/fetchAndRenderTasks.js'
 
-renderTasks()
+fetchAndRenderTasks()
 
 const button = document.getElementById('add')
 const input = document.getElementById('field')
@@ -18,9 +17,40 @@ button.addEventListener('click', () => {
         text: input.value.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
     }
 
-    tasks.push(newTask)
+    button.disabled = true
+    button.textContent = 'создание задачи...'
 
-    input.value = ''
+    fetch('https://wedev-api.sky.pro/api/todos', {
+        method: 'POST',
+        body: JSON.stringify(newTask),
+    })
+        .then((response) => {
+            if (response.status === 201) {
+                return response.json()
+            } else{
+                if (response.status === 500) {
+                    throw new Error ('Сервер упал')
+                }
 
-    renderTasks()
+                if (response.status === 400) {
+                    throw new Error ('Выдопустили ошибку')
+                }
+
+                throw new Error ('Что-то пошло не так')
+            }
+            
+        })
+        .then(() => {
+            return fetchAndRenderTasks()
+        })
+        .then(() => {
+            input.value = ''
+        })
+        .catch(() => {
+            alert('Произошла ошибка')
+        })
+        .finally(() => {
+            button.disabled = false
+            button.textContent = 'Добавить'
+        })
 })
